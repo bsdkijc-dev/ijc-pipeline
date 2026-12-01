@@ -48,7 +48,9 @@ def page(k):
         for x in str(c["Linked Evidence ID"]).replace(" ", "").split(","):
             if x in ev_by_id:
                 e = ev_by_id[x]
-                t.append(f"** {x} [{e['Evidence Type']}, {e['Verification Status']}]: {e['Artefak / Evidence Description']}")
+                hv = str(e.get('Hash Verified?', '')).strip()
+                t.append(f"** {x} [{e['Evidence Type']}, {e['Verification Status']}"
+                         + (f"; hash: {hv}" if hv else "") + f"]: {e['Artefak / Evidence Description']}")
     if qs:
         t += ["", "== Related questions =="] + [f"* {q['Query ID']}: {q['Target Judicial Prompt / Question']}" for q in qs]
     t += ["", "[[Category:IJC Knowledge Objects]]", f"[[Category:{slug(k['Operational Mode'])}]]"]

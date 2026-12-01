@@ -27,7 +27,8 @@ def main():
         desc = ev["Artefak / Evidence Description"].replace("'", "\\'")
         status = ev["Verification Status"].replace("'", "\\'")
         sha = ev["SHA-256 Hash Baseline"].replace("'", "\\'")
-        statements.append(f"MERGE (e:Evidence {{id: '{eid}'}}) SET e.type = '{etype}', e.description = '{desc}', e.status = '{status}', e.sha256 = '{sha}';")
+        hv = str(ev.get("Hash Verified?", "")).replace("'", "\\'")
+        statements.append(f"MERGE (e:Evidence {{id: '{eid}'}}) SET e.type = '{etype}', e.description = '{desc}', e.status = '{status}', e.sha256 = '{sha}', e.hash_status = '{hv}';")
 
     ev_set = {e["Evidence ID"] for e in d["Evidence_Provenance"]}
     for c in d["Atomic_Claims_Graph"]:

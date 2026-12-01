@@ -1,10 +1,13 @@
 """Integrity checks. Fails the build (exit 1) so bad data never reaches the wiki/Kaggle."""
-import hashlib, os, re, sys
+import hashlib, itertools, os, re, string, sys
 from common import load
 
 WORDS = ["", "test", "password", "foo", "bar", "123", "1234", "12345", "123456", "1",
          "a", "abc", "hello", "admin", "secret", "sample", "example", "data", "null"]
-TRIVIAL = {hashlib.sha256(w.encode()).hexdigest(): w for w in WORDS}
+# Every string of up to 3 lowercase letters/digits ("hi", "4", "foo", ...) plus common words.
+SHORT = ("".join(p) for n in range(1, 4)
+         for p in itertools.product(string.ascii_lowercase + string.digits, repeat=n))
+TRIVIAL = {hashlib.sha256(w.encode()).hexdigest(): w for w in itertools.chain(WORDS, SHORT)}
 HEX = "0123456789abcdef"
 
 
@@ -17,6 +20,20 @@ def sequential_run(h, n=8):
     return False
 
 
+def stepped_pairs(h, n=5):
+    """Hand-typed patterns such as 'a1b2c3d4': consecutive pairs whose two characters
+    both step up by one."""
+    for start in (0, 1):
+        run = 1
+        pairs = [h[i:i + 2] for i in range(start, len(h) - 1, 2)]
+        for p, q in zip(pairs, pairs[1:]):
+            step = all((HEX.index(q[k]) - HEX.index(p[k])) % 16 == 1 for k in (0, 1))
+            run = run + 1 if step else 1
+            if run >= n:
+                return True
+    return False
+
+
 def main():
     d = load()
     errors, warns = [], []
@@ -26,12 +43,21 @@ def main():
 
     for e in ev.values():
         i, h = e["Evidence ID"], str(e["SHA-256 Hash Baseline"]).strip().lower()
+        # Teaching-case rows may carry example hashes, but only when they say so explicitly
+        # and never claim a verified match.
+        illustrative = str(e["Hash Verified?"]).strip().upper().startswith("ILLUSTRATIVE")
+        problem = None
         if not re.fullmatch(r"[0-9a-f]{64}", h):
-            errors.append(f"{i}: hash is not 64 hex chars")
+            problem = "hash is not 64 hex chars"
         elif h in TRIVIAL:
-            errors.append(f"{i}: hash is SHA-256 of the trivial string {TRIVIAL[h]!r}, not of an evidence file")
-        elif sequential_run(h):
-            errors.append(f"{i}: hash contains an ascending hex run (looks hand-typed)")
+            problem = f"hash is SHA-256 of the trivial string {TRIVIAL[h]!r}, not of an evidence file"
+        elif sequential_run(h) or stepped_pairs(h):
+            problem = "hash contains an ascending hex pattern (looks hand-typed)"
+        if illustrative:
+            warns.append(f"{i}: illustrative hash (teaching case), not a real file hash"
+                         + (f"; {problem}" if problem else ""))
+        elif problem:
+            errors.append(f"{i}: {problem}")
         if "VERIFIED" in str(e["Hash Verified?"]) and "UNVERIFIED" not in str(e["Hash Verified?"]) \
                 and e["Verification Status"] != "PASS":
             warns.append(f"{i}: hash VERIFIED but verification status is {e['Verification Status']}")

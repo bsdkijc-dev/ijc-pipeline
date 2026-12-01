@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -50,35 +50,35 @@ jobs:
           python scripts/build.py
 
       - name: Upload Kaggle dataset artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kaggle-dataset
           path: dist/kaggle/
           if-no-files-found: error
 
       - name: Upload MediaWiki pages artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wiki-pages
           path: dist/wiki/
           if-no-files-found: error
 
       - name: Upload Moodle Question Bank artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: moodle-question-bank
           path: dist/moodle/
           if-no-files-found: error
 
       - name: Upload Neo4j Cypher artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neo4j-cypher
           path: dist/neo4j/
           if-no-files-found: error
 
       - name: Upload Qdrant Vector points artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: qdrant-vectors
           path: dist/qdrant/
